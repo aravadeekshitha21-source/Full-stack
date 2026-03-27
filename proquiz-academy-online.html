@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>ProQuiz Academy</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <meta name="description" content="ProQuiz Academy - Master your knowledge with interactive quizzes">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #0f0f13;
+      --ink-soft: #3a3a4a;
+      --ink-muted: #7a7a8c;
+      --paper: #fafaf7;
+      --paper-warm: #f3f2ee;
+      --accent: #e84f2b;
+      --accent-soft: #fff1ee;
+      --gold: #c9a84c;
+      --gold-soft: #fdf6e3;
+      --teal: #1a7f74;
+      --teal-soft: #edfaf8;
+      --border: #e0dfd8;
+      --shadow-sm: 0 2px 8px rgba(15,15,19,0.07);
+      --shadow-md: 0 8px 30px rgba(15,15,19,0.1);
+      --shadow-lg: 0 20px 60px rgba(15,15,19,0.14);
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* ── LOADING ── */
+    #loadingScreen {
+      position: fixed; inset: 0;
+      background: var(--ink);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 9999;
+      flex-direction: column; gap: 20px;
+      transition: opacity 0.5s ease;
+    }
+    #loadingScreen .brand { color: white; font-family: 'DM Serif Display', serif; font-size: 2rem; }
+    #loadingScreen .sub { color: rgba(255,255,255,0.45); font-size: 0.9rem; letter-spacing: 0.12em; text-transform: uppercase; }
+    .loader-bar {
+      width: 200px; height: 3px; background: rgba(255,255,255,0.15); border-radius: 3px; overflow: hidden;
+    }
+    .loader-fill {
+      height: 100%; background: var(--accent); border-radius: 3px;
+      animation: loadFill 1.8s ease forwards;
+    }
+    @keyframes loadFill { from { width: 0% } to { width: 100% } }
+
+    /* ── LAYOUT ── */
+    .page { display: none; min-height: 100vh; }
+    .page.active { display: flex; }
+
+    /* ── AUTH PAGES ── */
+    .auth-page { flex-direction: row; }
+    .auth-left {
+      width: 45%; background: var(--ink); padding: 60px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      position: relative; overflow: hidden;
+    }
+    .auth-left::before {
+      content: '';
+      position: absolute; top: -100px; right: -100px;
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(232,79,43,0.2) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .auth-left-brand { position: relative; z-index: 1; }
+    .auth-left-brand .logo-mark {
+      display: inline-flex; align-items: center; gap: 10px;
+      color: white; font-family: 'DM Serif Display', serif; font-size: 1.4rem;
+    }
+    .logo-icon {
+      width: 38px; height: 38px; background: var(--accent);
+      border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px;
+    }
+    .auth-left-copy { position: relative; z-index: 1; }
+    .auth-left-copy h2 {
+      font-family: 'DM Serif Display', serif; font-size: 2.6rem; color: white; line-height: 1.2; margin-bottom: 16px;
+    }
+    .auth-left-copy p { color: rgba(255,255,255,0.5); line-height: 1.7; font-size: 0.95rem; }
+    .auth-left-stats {
+      display: flex; gap: 30px; position: relative; z-index: 1;
+    }
+    .stat-chip { color: white; }
+    .stat-chip .num { font-family: 'DM Serif Display', serif; font-size: 1.8rem; }
+    .stat-chip .label { font-size: 0.78rem; color: rgba(255,255,255,0.45); text-transform: uppercase; letter-spacing: 0.08em; }
+
+    .auth-right {
+      flex: 1; padding: 60px; display: flex; align-items: center; justify-content: center;
+      background: var(--paper);
+    }
+    .auth-form { width: 100%; max-width: 400px; }
+    .auth-form .eyebrow {
+      font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.14em;
+      color: var(--accent); font-weight: 600; margin-bottom: 10px;
+    }
+    .auth-form h1 { font-family: 'DM Serif Display', serif; font-size: 2.2rem; color: var(--ink); margin-bottom: 8px; }
+    .auth-form .sub-head { color: var(--ink-muted); font-size: 0.95rem; margin-bottom: 36px; }
+
+    .field { margin-bottom: 20px; }
+    .field label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 8px; letter-spacing: 0.02em; }
+    .field input {
+      width: 100%; padding: 14px 18px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm); font-size: 0.95rem; font-family: 'DM Sans', sans-serif;
+      background: white; color: var(--ink); transition: all 0.2s;
+    }
+    .field input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(15,15,19,0.06); }
+    .field input::placeholder { color: var(--ink-muted); }
+
+    .btn {
+      width: 100%; padding: 15px; border: none; border-radius: var(--radius-sm);
+      font-family: 'DM Sans', sans-serif; font-size: 0.95rem; font-weight: 600;
+      cursor: pointer; transition: all 0.2s; letter-spacing: 0.02em;
+    }
+    .btn-primary { background: var(--ink); color: white; }
+    .btn-primary:hover { background: #1e1e28; transform: translateY(-1px); box-shadow: var(--shadow-md); }
+    .btn-accent { background: var(--accent); color: white; }
+    .btn-accent:hover { background: #d44220; transform: translateY(-1px); box-shadow: 0 8px 25px rgba(232,79,43,0.3); }
+    .btn-outline { background: transparent; color: var(--ink); border: 1.5px solid var(--border); }
+    .btn-outline:hover { border-color: var(--ink); background: var(--paper-warm); }
+    .btn-ghost { background: transparent; color: var(--ink-soft); border: none; font-size: 0.9rem; width: auto; padding: 0; }
+
+    .auth-switch { text-align: center; margin-top: 24px; font-size: 0.9rem; color: var(--ink-muted); }
+    .auth-switch a { color: var(--ink); font-weight: 600; text-decoration: none; border-bottom: 1.5px solid var(--ink); cursor: pointer; }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed; top: 24px; right: 24px; z-index: 99999;
+      padding: 14px 22px; border-radius: var(--radius-sm);
+      font-size: 0.9rem; font-weight: 500; font-family: 'DM Sans', sans-serif;
+      transform: translateX(120%); transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+      max-width: 320px; display: flex; align-items: center; gap: 10px;
+      box-shadow: var(--shadow-lg);
+    }
+    #toast.show { transform: translateX(0); }
+    #toast.success { background: var(--ink); color: white; }
+    #toast.error { background: #c0392b; color: white; }
+
+    /* ── QUIZ PAGE ── */
+    #quizPage { flex-direction: column; background: var(--paper-warm); }
+
+    .quiz-header {
+      background: white; border-bottom: 1px solid var(--border);
+      padding: 20px 40px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .quiz-header .brand-sm { font-family: 'DM Serif Display', serif; font-size: 1.1rem; color: var(--ink); }
+    .quiz-meta { display: flex; align-items: center; gap: 20px; }
+
+    #timer {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 18px; border-radius: 40px;
+      font-weight: 600; font-size: 0.95rem; letter-spacing: 0.02em; transition: all 0.3s;
+    }
+    .timer-normal { background: var(--teal-soft); color: var(--teal); }
+    .timer-warning { background: var(--gold-soft); color: #9a7a2a; }
+    .timer-danger { background: var(--accent-soft); color: var(--accent); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: 0.7 } }
+
+    .progress-wrap {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .progress-ring-wrap { position: relative; width: 40px; height: 40px; }
+    .progress-ring-wrap svg { transform: rotate(-90deg); }
+    .progress-ring-bg { fill: none; stroke: var(--border); stroke-width: 4; }
+    .progress-ring-fill { fill: none; stroke: var(--teal); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 0.4s ease; }
+    .progress-count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 700; color: var(--ink); }
+
+    .quiz-body { flex: 1; max-width: 780px; width: 100%; margin: 0 auto; padding: 40px 24px; }
+    .quiz-intro-bar { margin-bottom: 32px; }
+    .quiz-intro-bar h2 { font-family: 'DM Serif Display', serif; font-size: 1.6rem; color: var(--ink); }
+    .quiz-intro-bar p { color: var(--ink-muted); font-size: 0.95rem; margin-bottom: 8px; }
+    .instructions { background: white; padding: 20px; border-radius: var(--radius-sm); border-left: 4px solid var(--teal); font-size: 0.95rem; color: var(--ink-soft); line-height: 1.6; margin-bottom: 24px; }
+
+    #quizQuestions { display: flex; flex-direction: column; gap: 20px; }
+    .q-card {
+      background: white; padding: 24px; border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border); transition: all 0.3s;
+      animation: slideIn 0.6s ease backwards;
+    }
+    .q-card:hover { border-color: var(--ink-soft); box-shadow: var(--shadow-md); }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(20px) } to { opacity: 1; transform: translateY(0) } }
+
+    .q-header {
+      display: flex; gap: 20px; margin-bottom: 20px;
+    }
+    .q-num {
+      min-width: 40px; width: 40px; height: 40px;
+      background: var(--teal-soft); color: var(--teal); border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 1rem;
+    }
+    .q-category {
+      font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--accent); font-weight: 600; margin-bottom: 4px;
+    }
+    .q-text { font-size: 1.05rem; font-weight: 600; color: var(--ink); line-height: 1.5; }
+
+    .options { display: flex; flex-direction: column; gap: 12px; }
+    .option {
+      display: flex; align-items: center; gap: 14px;
+      padding: 16px 18px; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+      cursor: pointer; transition: all 0.25s; background: white;
+    }
+    .option:hover { border-color: var(--ink-soft); background: var(--paper-warm); }
+    .option.selected {
+      background: var(--teal-soft); border-color: var(--teal); font-weight: 600; color: var(--teal);
+    }
+    .option-letter {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--border); font-weight: 700; font-size: 0.9rem; color: var(--ink-soft);
+    }
+    .option.selected .option-letter { background: var(--teal); color: white; }
+    .option > span:last-child { flex: 1; }
+
+    .quiz-footer {
+      display: flex; gap: 12px; padding: 20px; justify-content: space-between;
+      background: white; border-top: 1px solid var(--border); margin-top: 32px;
+    }
+    .quiz-footer .btn { width: auto; padding: 12px 32px; }
+
+    /* ── RESULTS PAGE ── */
+    #resultPage {
+      flex-direction: column; background: var(--paper-warm); padding: 60px 24px;
+    }
+    .result-container { max-width: 600px; margin: 0 auto; width: 100%; }
+
+    .result-header { text-align: center; margin-bottom: 40px; }
+    .result-header h1 { font-family: 'DM Serif Display', serif; font-size: 2.2rem; color: var(--ink); margin-bottom: 12px; }
+    .result-header p { color: var(--ink-muted); font-size: 0.95rem; }
+
+    .score-display {
+      background: white; padding: 60px 40px; border-radius: var(--radius); text-align: center;
+      margin-bottom: 32px; box-shadow: var(--shadow-md); position: relative; overflow: hidden;
+    }
+    .score-display::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 8px;
+      background: var(--teal);
+    }
+    .score-display.fail::before { background: var(--accent); }
+
+    .score-display .num {
+      font-family: 'DM Serif Display', serif; font-size: 4rem; color: var(--teal); margin-bottom: 8px;
+    }
+    .score-display.fail .num { color: var(--accent); }
+    .score-display .denom { font-size: 2rem; color: var(--ink-muted); }
+    .score-display .pct { font-size: 1.2rem; color: var(--ink-soft); margin-top: 16px; font-weight: 600; }
+    .score-display .badge {
+      display: inline-block; margin-top: 16px; padding: 8px 20px;
+      border-radius: 40px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em;
+    }
+    .score-display .badge.pass { background: var(--teal-soft); color: var(--teal); }
+    .score-display .badge.fail { background: var(--accent-soft); color: var(--accent); }
+
+    .breakdown {
+      background: white; padding: 30px; border-radius: var(--radius-sm);
+      margin-bottom: 32px; box-shadow: var(--shadow-sm);
+    }
+    .breakdown h3 { font-size: 0.95rem; font-weight: 700; color: var(--ink); margin-bottom: 20px; text-transform: uppercase; letter-spacing: 0.08em; }
+    .cat-row {
+      display: flex; justify-content: space-between; padding: 12px 0;
+      border-bottom: 1px solid var(--border); font-size: 0.95rem;
+    }
+    .cat-row:last-child { border-bottom: none; }
+    .cat-name { color: var(--ink); font-weight: 500; }
+    .cat-score { color: var(--ink-soft); font-weight: 600; }
+
+    .result-actions { display: flex; gap: 12px; flex-direction: column; }
+    .result-actions .btn { padding: 14px; }
+
+    /* ── DASHBOARD PAGE ── */
+    #dashboardPage {
+      flex-direction: column; background: var(--paper-warm); padding: 40px 24px;
+    }
+    .dash-container { max-width: 900px; margin: 0 auto; width: 100%; }
+    .dash-header { margin-bottom: 40px; }
+    .dash-header h1 { font-family: 'DM Serif Display', serif; font-size: 2rem; color: var(--ink); margin-bottom: 8px; }
+    .dash-header p { color: var(--ink-muted); font-size: 0.95rem; }
+
+    #dashMetrics {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px; margin-bottom: 40px;
+    }
+    .metric-card {
+      background: white; padding: 24px; border-radius: var(--radius-sm);
+      border-left: 4px solid var(--teal); box-shadow: var(--shadow-sm);
+    }
+    .m-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-muted); margin-bottom: 8px; }
+    .m-val { font-family: 'DM Serif Display', serif; font-size: 2rem; color: var(--teal); }
+    .m-sub { font-size: 0.8rem; color: var(--ink-muted); margin-top: 4px; }
+
+    .section-title {
+      font-family: 'DM Serif Display', serif; font-size: 1.4rem; color: var(--ink);
+      margin-bottom: 20px; margin-top: 40px;
+    }
+
+    #historyList { display: flex; flex-direction: column; gap: 12px; margin-bottom: 40px; }
+    .attempt-card {
+      background: white; padding: 20px; border-radius: var(--radius-sm);
+      display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow-sm);
+    }
+    .attempt-left { }
+    .a-date { font-size: 0.85rem; color: var(--ink-muted); margin-bottom: 4px; }
+    .a-score { font-size: 1rem; font-weight: 600; color: var(--ink); }
+    .attempt-right { display: flex; align-items: center; gap: 16px; }
+    .attempt-bar-wrap { width: 80px; height: 4px; background: var(--border); border-radius: 4px; overflow: hidden; }
+    .attempt-bar-fill { height: 100%; background: var(--teal); transition: width 0.3s; }
+    .attempt-bar-fill.low { background: var(--accent); }
+    .badge { display: inline-block; padding: 6px 14px; border-radius: 20px; font-size: 0.7rem; font-weight: 700; }
+    .badge.pass { background: var(--teal-soft); color: var(--teal); }
+    .badge.fail { background: var(--accent-soft); color: var(--accent); }
+
+    #leaderboard { }
+    .lb-row {
+      display: flex; align-items: center; gap: 16px; padding: 16px;
+      background: white; border-radius: var(--radius-sm); box-shadow: var(--shadow-sm);
+      margin-bottom: 10px;
+    }
+    .lb-rank { width: 40px; font-size: 1.4rem; text-align: center; }
+    .lb-rank.top { font-size: 1.8rem; }
+    .lb-name { flex: 1; font-weight: 600; color: var(--ink); }
+    .lb-pct { font-family: 'DM Serif Display', serif; font-size: 1.3rem; color: var(--teal); min-width: 60px; text-align: right; }
+
+    .empty-state {
+      text-align: center; padding: 60px 24px; color: var(--ink-muted);
+    }
+    .empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+    .empty-state p { font-size: 0.95rem; }
+
+    /* ── CERTIFICATE ── */
+    #certOverlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: none;
+      align-items: center; justify-content: center; z-index: 10000;
+    }
+    #certOverlay.active { display: flex; }
+    #certificate {
+      background: white; width: 90%; max-width: 900px;
+      padding: 60px; text-align: center; position: relative;
+      border: 3px solid var(--gold); border-radius: var(--radius);
+    }
+    #certificate::before, #certificate::after {
+      content: '✦'; position: absolute; top: 20px; font-size: 2rem; color: var(--gold);
+    }
+    #certificate::before { left: 30px; }
+    #certificate::after { right: 30px; }
+    #certificate h2 { font-family: 'DM Serif Display', serif; font-size: 1.8rem; color: var(--ink); margin-bottom: 12px; }
+    #certificate .cert-title { font-family: 'DM Serif Display', serif; font-size: 2.8rem; color: var(--gold); margin: 30px 0; font-style: italic; }
+    #certificate .cert-name { font-family: 'DM Serif Display', serif; font-size: 2.2rem; color: var(--ink); margin: 30px 0; font-weight: 700; }
+    #certificate .cert-score { font-size: 1.1rem; color: var(--ink-soft); margin: 20px 0; }
+    #certificate .cert-date { font-size: 1rem; color: var(--ink-muted); margin-top: 30px; }
+    #certificate .cert-sig { font-family: 'DM Serif Display', serif; font-size: 1.4rem; color: var(--gold); margin-top: 40px; font-style: italic; }
+    .cert-buttons { text-align: center; gap: 12px; display: flex; justify-content: center; margin-top: 30px; }
+    .cert-buttons .btn { width: auto; padding: 10px 24px; font-size: 0.85rem; }
+
+    @media print {
+      body * { display: none; }
+      #certOverlay, #certOverlay.active { position: relative; background: transparent; display: flex; }
+      #certificate { border: none; }
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 1024px) {
+      .auth-left { width: 50%; padding: 40px; }
+      .auth-right { padding: 40px; }
+      .quiz-header { padding: 16px 24px; }
+      .quiz-body { padding: 24px 16px; }
+    }
+
+    @media (max-width: 768px) {
+      .auth-page { flex-direction: column; }
+      .auth-left, .auth-right { width: 100%; padding: 40px 24px; }
+      .auth-left-stats { gap: 20px; }
+      .quiz-header { padding: 12px 16px; flex-wrap: wrap; gap: 12px; }
+      .quiz-meta { flex-direction: column; gap: 8px; width: 100%; }
+      .quiz-body { padding: 16px 12px; }
+      .q-header { flex-direction: column; }
+      #dashMetrics { grid-template-columns: 1fr; }
+      #certificate { padding: 40px 24px; }
+      .result-actions { flex-direction: column; }
+    }
+
+    @media (max-width: 480px) {
+      .auth-form h1 { font-size: 1.6rem; }
+      .quiz-header .brand-sm { font-size: 0.95rem; }
+      #timer { font-size: 0.85rem; padding: 6px 12px; }
+      .q-text { font-size: 0.95rem; }
+      .score-display .num { font-size: 3rem; }
+      #dashMetrics { gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOADING SCREEN -->
+<div id="loadingScreen">
+  <div class="brand">ProQuiz Academy</div>
+  <div class="sub">Loading quiz engine</div>
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+</div>
+
+<!-- TOAST NOTIFICATION -->
+<div id="toast"></div>
+
+<!-- ══════════════════════════════════════════ -->
+<!-- LOGIN PAGE -->
+<!-- ══════════════════════════════════════════ -->
+<div id="loginPage" class="page active auth-page">
+  <div class="auth-left">
+    <div class="auth-left-brand">
+      <div class="logo-mark">
+        <div class="logo-icon">🎯</div>
+        <span>ProQuiz</span>
+      </div>
+    </div>
+    <div class="auth-left-copy">
+      <h2>Master Every<br>Topic</h2>
+      <p>Challenge yourself with expertly crafted quizzes across multiple disciplines. Track your progress and earn certificates.</p>
+    </div>
+    <div class="auth-left-stats">
+      <div class="stat-chip">
+        <div class="num">500+</div>
+        <div class="label">Questions</div>
+      </div>
+      <div class="stat-chip">
+        <div class="num">10K+</div>
+        <div class="label">Students</div>
+      </div>
+    </div>
+  </div>
+  <div class="auth-right">
+    <div class="auth-form">
+      <div class="eyebrow">Welcome</div>
+      <h1>Sign In</h1>
+      <p class="sub-head">Enter your name to start the quiz</p>
+      <div class="field">
+        <label>Your Name</label>
+        <input type="text" id="nameInput" placeholder="John Doe" maxlength="50">
+      </div>
+      <button class="btn btn-primary" onclick="login()">Start Quiz</button>
+      <div class="auth-switch">
+        New here? <a onclick="showSignup()">Create an account</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ -->
+<!-- SIGNUP PAGE -->
+<!-- ══════════════════════════════════════════ -->
+<div id="signupPage" class="page auth-page">
+  <div class="auth-left">
+    <div class="auth-left-brand">
+      <div class="logo-mark">
+        <div class="logo-icon">🎯</div>
+        <span>ProQuiz</span>
+      </div>
+    </div>
+    <div class="auth-left-copy">
+      <h2>Join Our<br>Community</h2>
+      <p>Start your learning journey today. Complete quizzes, track progress, and become an expert.</p>
+    </div>
+    <div class="auth-left-stats">
+      <div class="stat-chip">
+        <div class="num">24/7</div>
+        <div class="label">Available</div>
+      </div>
+      <div class="stat-chip">
+        <div class="num">∞</div>
+        <div class="label">Attempts</div>
+      </div>
+    </div>
+  </div>
+  <div class="auth-right">
+    <div class="auth-form">
+      <div class="eyebrow">Join Us</div>
+      <h1>Sign Up</h1>
+      <p class="sub-head">Create your account in seconds</p>
+      <div class="field">
+        <label>Full Name</label>
+        <input type="text" id="signupName" placeholder="John Doe" maxlength="50">
+      </div>
+      <div class="field">
+        <label>Email (Optional)</label>
+        <input type="email" id="signupEmail" placeholder="john@example.com">
+      </div>
+      <button class="btn btn-accent" onclick="signup()">Create Account</button>
+      <div class="auth-switch">
+        Already have an account? <a onclick="showLogin()">Sign in</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ -->
+<!-- QUIZ PAGE -->
+<!-- ══════════════════════════════════════════ -->
+<div id="quizPage" class="page">
+  <div class="quiz-header">
+    <div class="brand-sm">ProQuiz Academy</div>
+    <div class="quiz-meta">
+      <div id="timer" class="timer-normal">⏱ 20:00</div>
+      <div class="progress-wrap">
+        <span style="font-size:0.9rem;color:var(--ink-soft)">Progress:</span>
+        <div class="progress-ring-wrap">
+          <svg width="40" height="40" viewBox="0 0 40 40">
+            <circle cx="20" cy="20" r="16" class="progress-ring-bg"></circle>
+            <circle cx="20" cy="20" r="16" class="progress-ring-fill" id="progressRing" style="stroke-dasharray:100.5;stroke-dashoffset:100.5"></circle>
+          </svg>
+          <div class="progress-count" id="progressCount">0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="quiz-body">
+    <div class="quiz-intro-bar">
+      <h2>General Knowledge Quiz</h2>
+      <p><span id="answeredCount">0</span> of 20 questions answered</p>
+      <div class="instructions">💡 Select the correct answer for each question. You have 20 minutes to complete the quiz. You must score at least 60% to pass.</div>
+    </div>
+    <div id="quizQuestions"></div>
+    <div class="quiz-footer">
+      <button class="btn btn-outline" onclick="showDashboard()">Save & Exit</button>
+      <button class="btn btn-primary" onclick="submitQuiz()">Submit Quiz</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ -->
+<!-- RESULTS PAGE -->
+<!-- ══════════════════════════════════════════ -->
+<div id="resultPage" class="page">
+  <div class="result-container">
+    <div class="result-header">
+      <h1 id="resultHeading">Excellent work!</h1>
+      <p>Here's how you performed on the quiz</p>
+    </div>
+
+    <div id="scoreDisplay" class="score-display pass">
+      <div class="num" id="scoreNum">16</div>
+      <div class="denom">/ 20</div>
+      <div class="pct" id="pctText">80% score</div>
+      <div class="badge pass" id="statusBadge">✓ PASSED</div>
+    </div>
+
+    <div class="breakdown">
+      <h3>Category Breakdown</h3>
+      <div id="catBreakdown"></div>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn btn-accent" id="certBtn" onclick="showCertificate()" style="display:none">Download Certificate</button>
+      <button class="btn btn-primary" onclick="restart()">Take Quiz Again</button>
+      <button class="btn btn-outline" onclick="showDashboard()">View Dashboard</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ -->
+<!-- DASHBOARD PAGE -->
+<!-- ══════════════════════════════════════════ -->
+<div id="dashboardPage" class="page">
+  <div class="dash-container">
+    <div class="dash-header">
+      <h1 id="dashName">Your Dashboard</h1>
+      <p id="dashSub">0 attempts recorded.</p>
+    </div>
+
+    <div id="dashMetrics"></div>
+
+    <div class="section-title">Recent Attempts</div>
+    <div id="historyList"></div>
+
+    <div class="section-title">Leaderboard</div>
+    <div id="leaderboard"></div>
+
+    <div class="result-actions" style="margin-top:40px">
+      <button class="btn btn-primary" onclick="resetQuiz(); showPage('quizPage'); startTimer()">Start New Quiz</button>
+      <button class="btn btn-outline" onclick="showLogin()">Switch User</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ -->
+<!-- CERTIFICATE OVERLAY -->
+<!-- ══════════════════════════════════════════ -->
+<div id="certOverlay">
+  <div id="certificate">
+    <h2>Certificate of Achievement</h2>
+    <div class="cert-title">ProQuiz Academy</div>
+    <p>This is proudly presented to</p>
+    <div class="cert-name" id="certName">John Doe</div>
+    <p>For successfully completing the General Knowledge Quiz</p>
+    <div class="cert-score" id="certScore">Score: 16/20 — 80%</div>
+    <div class="cert-date" id="certDate">Issued on March 25, 2026</div>
+    <div class="cert-sig">— ProQuiz Academy —</div>
+    <div class="cert-buttons">
+      <button class="btn btn-primary" onclick="printCertificate()" style="width:auto;padding:10px 32px">Print Certificate</button>
+      <button class="btn btn-outline" onclick="closeCertificate()" style="width:auto;padding:10px 32px">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+let currentUser = null;
+let userAnswers = new Array(20).fill(null);
+let timeLeft = 1200; // 20 minutes
+let timerInterval = null;
+let finalScore = 0;
+
+// ── QUIZ DATA ──
+const quizData = [
+  { cat: 'SCIENCE', q: 'What is the chemical symbol for gold?', a: 'Au', b: 'Gd', correct: 'A' },
+  { cat: 'HISTORY', q: 'In which year did the Titanic sink?', a: '1912', b: '1915', correct: 'A' },
+  { cat: 'GEOGRAPHY', q: 'Which is the largest planet in our solar system?', a: 'Saturn', b: 'Jupiter', correct: 'B' },
+  { cat: 'SCIENCE', q: 'What is the powerhouse of the cell?', a: 'Mitochondria', b: 'Nucleus', correct: 'A' },
+  { cat: 'LITERATURE', q: 'Who wrote "Romeo and Juliet"?', a: 'William Shakespeare', b: 'Jane Austen', correct: 'A' },
+  { cat: 'GEOGRAPHY', q: 'What is the capital of France?', a: 'Lyon', b: 'Paris', correct: 'B' },
+  { cat: 'SCIENCE', q: 'What is H₂O?', a: 'Water', b: 'Hydrogen', correct: 'A' },
+  { cat: 'HISTORY', q: 'Who was the first President of the USA?', a: 'Thomas Jefferson', b: 'George Washington', correct: 'B' },
+  { cat: 'GEOGRAPHY', q: 'Which continent is the largest?', a: 'Africa', b: 'Asia', correct: 'B' },
+  { cat: 'SCIENCE', q: 'What is the speed of light?', a: '300,000 km/s', b: '150,000 km/s', correct: 'A' },
+  { cat: 'LITERATURE', q: 'Who wrote "1984"?', a: 'George Orwell', b: 'Aldous Huxley', correct: 'A' },
+  { cat: 'HISTORY', q: 'In which year did World War II end?', a: '1945', b: '1944', correct: 'A' },
+  { cat: 'GEOGRAPHY', q: 'What is the smallest country in the world?', a: 'Monaco', b: 'Vatican City', correct: 'B' },
+  { cat: 'SCIENCE', q: 'How many bones are in the human body?', a: '206', b: '256', correct: 'A' },
+  { cat: 'LITERATURE', q: 'Who wrote "Pride and Prejudice"?', a: 'Jane Austen', b: 'Charlotte Brontë', correct: 'A' },
+  { cat: 'HISTORY', q: 'Who was the first Emperor of Rome?', a: 'Julius Caesar', b: 'Augustus', correct: 'B' },
+  { cat: 'GEOGRAPHY', q: 'Which river is the longest?', a: 'Amazon', b: 'Nile', correct: 'B' },
+  { cat: 'SCIENCE', q: 'What is the most abundant element in the universe?', a: 'Hydrogen', b: 'Helium', correct: 'A' },
+  { cat: 'LITERATURE', q: 'Who wrote "The Great Gatsby"?', a: 'F. Scott Fitzgerald', b: 'Ernest Hemingway', correct: 'A' },
+  { cat: 'HISTORY', q: 'In which year did the Berlin Wall fall?', a: '1989', b: '1991', correct: 'A' }
+];
+
+// ── UI CONTROL ──
+function showPage(pageName) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(pageName).classList.add('active');
+}
+
+function showLogin() { showPage('loginPage'); }
+function showSignup() { showPage('signupPage'); }
+
+// ── AUTH ──
+function login() {
+  const name = document.getElementById('nameInput').value.trim();
+  if (!name) { showToast('Please enter your name', 'error'); return; }
+  currentUser = { name };
+  resetQuiz();
+  showPage('quizPage');
+  startTimer();
+  showToast(`Welcome, ${name}!`, 'success');
+}
+
+function signup() {
+  const name = document.getElementById('signupName').value.trim();
+  const email = document.getElementById('signupEmail').value.trim();
+  if (!name) { showToast('Please enter your name', 'error'); return; }
+  currentUser = { name, email };
+  showToast('Account created successfully! Start your quiz.', 'success');
+  document.getElementById('nameInput').value = name;
+  showLogin();
+}
+
+function showToast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `${type} show`;
+  setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+// ── TIMER ──
+function startTimer() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerDisplay();
+    if (timeLeft <= 0) { clearInterval(timerInterval); submitQuiz(); }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+  const s = (timeLeft % 60).toString().padStart(2, '0');
+  const el = document.getElementById('timer');
+  el.textContent = `⏱ ${m}:${s}`;
+  el.className = timeLeft > 300 ? 'timer-normal' : timeLeft > 60 ? 'timer-warning' : 'timer-danger';
+}
+
+// ── QUESTIONS ──
+function renderQuestions() {
+  const container = document.getElementById('quizQuestions');
+  container.innerHTML = quizData.map((item, i) => `
+    <div class="q-card" style="animation-delay:${i * 0.03}s">
+      <div class="q-header">
+        <div class="q-num">${i + 1}</div>
+        <div>
+          <div class="q-category">${item.cat}</div>
+          <div class="q-text">${item.q}</div>
+        </div>
+      </div>
+      <div class="options">
+        <div class="option" id="q${i}_A" onclick="selectOption(${i}, 'A')">
+          <span class="option-letter">A</span><span>${item.a}</span>
+        </div>
+        <div class="option" id="q${i}_B" onclick="selectOption(${i}, 'B')">
+          <span class="option-letter">B</span><span>${item.b}</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectOption(qIdx, opt) {
+  userAnswers[qIdx] = opt;
+  ['A', 'B'].forEach(o => {
+    const el = document.getElementById(`q${qIdx}_${o}`);
+    if (el) el.classList.toggle('selected', o === opt);
+  });
+  updateProgress();
+}
+
+function updateProgress() {
+  const answered = userAnswers.filter(a => a !== null).length;
+  document.getElementById('answeredCount').textContent = answered;
+  const pct = answered / 20;
+  const circumference = 100.5;
+  const offset = circumference - pct * circumference;
+  document.getElementById('progressRing').style.strokeDashoffset = offset;
+  document.getElementById('progressCount').textContent = answered;
+}
+
+// ── SUBMIT ──
+function submitQuiz() {
+  clearInterval(timerInterval);
+  const unanswered = userAnswers.filter(a => a === null).length;
+  if (unanswered > 0 && timeLeft > 0) {
+    if (!confirm(`You have ${unanswered} unanswered question(s). Submit anyway?`)) return;
+  }
+
+  finalScore = userAnswers.filter((ans, i) => ans === quizData[i].correct).length;
+  const pct = Math.round((finalScore / 20) * 100);
+  const passed = pct >= 60;
+
+  // Save attempt
+  const history = JSON.parse(localStorage.getItem('quizHistory') || '[]');
+  history.unshift({ score: finalScore, pct, date: new Date().toLocaleDateString(), passed, name: currentUser.name });
+  if (history.length > 20) history.length = 20;
+  localStorage.setItem('quizHistory', JSON.stringify(history));
+
+  // Populate result page
+  document.getElementById('resultHeading').textContent = passed ? 'Excellent work!' : 'Keep practising!';
+  document.getElementById('scoreNum').textContent = finalScore;
+  const sd = document.getElementById('scoreDisplay');
+  sd.className = `score-display ${passed ? 'pass' : 'fail'}`;
+  document.getElementById('pctText').textContent = `${pct}% score`;
+  const badge = document.getElementById('statusBadge');
+  badge.textContent = passed ? '✓ PASSED' : '✗ NOT PASSED';
+  badge.className = `badge ${passed ? 'pass' : 'fail'}`;
+
+  // Category breakdown
+  const cats = {};
+  quizData.forEach((q, i) => {
+    if (!cats[q.cat]) cats[q.cat] = { correct: 0, total: 0 };
+    cats[q.cat].total++;
+    if (userAnswers[i] === q.correct) cats[q.cat].correct++;
+  });
+  document.getElementById('catBreakdown').innerHTML = Object.entries(cats).map(([cat, data]) => `
+    <div class="cat-row"><span class="cat-name">${cat}</span><span class="cat-score">${data.correct}/${data.total}</span></div>
+  `).join('');
+
+  document.getElementById('certBtn').style.display = passed ? 'block' : 'none';
+  showPage('resultPage');
+}
+
+// ── DASHBOARD ──
+function showDashboard() {
+  const history = JSON.parse(localStorage.getItem('quizHistory') || '[]');
+  document.getElementById('dashName').textContent = `${currentUser?.name || 'User'}'s Dashboard`;
+  document.getElementById('dashSub').textContent = `${history.length} attempt${history.length !== 1 ? 's' : ''} recorded.`;
+
+  const attempts = history.length;
+  const best = attempts ? Math.max(...history.map(h => h.pct)) : 0;
+  const avg = attempts ? Math.round(history.reduce((s, h) => s + h.pct, 0) / attempts) : 0;
+  const passes = history.filter(h => h.passed).length;
+
+  document.getElementById('dashMetrics').innerHTML = `
+    <div class="metric-card"><div class="m-label">Total Attempts</div><div class="m-val">${attempts}</div><div class="m-sub">quizzes taken</div></div>
+    <div class="metric-card"><div class="m-label">Best Score</div><div class="m-val">${best}%</div><div class="m-sub">personal best</div></div>
+    <div class="metric-card"><div class="m-label">Pass Rate</div><div class="m-val">${attempts ? Math.round(passes/attempts*100) : 0}%</div><div class="m-sub">avg ${avg}% score</div></div>
+  `;
+
+  const histEl = document.getElementById('historyList');
+  if (!history.length) {
+    histEl.innerHTML = '<div class="empty-state"><div class="icon">📋</div><p>No quiz attempts yet. Take your first quiz!</p></div>';
+  } else {
+    histEl.innerHTML = history.map(h => `
+      <div class="attempt-card">
+        <div class="attempt-left">
+          <div class="a-date">${h.date}</div>
+          <div class="a-score">${h.score}/20 — ${h.pct}%</div>
+        </div>
+        <div class="attempt-right">
+          <span class="badge ${h.passed ? 'pass' : 'fail'}" style="font-size:0.75rem;padding:4px 12px">${h.passed ? 'PASSED' : 'FAILED'}</span>
+          <div class="attempt-bar-wrap"><div class="attempt-bar-fill ${h.pct < 60 ? 'low' : ''}" style="width:${h.pct}%"></div></div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // Leaderboard from history sorted by best pct per name
+  const lb = Object.values(history.reduce((acc, h) => {
+    if (!acc[h.name] || h.pct > acc[h.name].pct) acc[h.name] = h;
+    return acc;
+  }, {})).sort((a, b) => b.pct - a.pct).slice(0, 5);
+
+  document.getElementById('leaderboard').innerHTML = lb.length
+    ? lb.map((e, i) => `
+        <div class="lb-row">
+          <div class="lb-rank ${i < 3 ? 'top' : ''}">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</div>
+          <div class="lb-name">${e.name}</div>
+          <div class="lb-pct">${e.pct}%</div>
+        </div>
+      `).join('')
+    : '<div class="empty-state"><div class="icon">🏅</div><p>Complete a quiz to appear here!</p></div>';
+
+  showPage('dashboardPage');
+}
+
+// ── CERTIFICATE ──
+function showCertificate() {
+  document.getElementById('certName').textContent = currentUser.name;
+  document.getElementById('certScore').textContent = `Score: ${finalScore}/20 — ${Math.round(finalScore/20*100)}%`;
+  document.getElementById('certDate').textContent = `Issued on ${new Date().toLocaleDateString('en-GB', { year:'numeric', month:'long', day:'numeric' })}`;
+  document.getElementById('certOverlay').classList.add('active');
+}
+function closeCertificate() { document.getElementById('certOverlay').classList.remove('active'); }
+function printCertificate() { window.print(); }
+
+// ── RESTART ──
+function restart() {
+  resetQuiz();
+  showPage('quizPage');
+  startTimer();
+}
+function resetQuiz() {
+  timeLeft = 1200;
+  userAnswers = new Array(20).fill(null);
+  updateProgress();
+  updateTimerDisplay();
+  renderQuestions();
+}
+
+// ── INIT ──
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loadingScreen').style.opacity = '0';
+    setTimeout(() => document.getElementById('loadingScreen').style.display = 'none', 500);
+  }, 1800);
+});
+</script>
+
+</body>
+</html>
